@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>All-in-One MOD - Nintendo Switch Homebrew</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tone.js para efectos de sonido sutiles estilo Nintendo Switch -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <style>
+    :root {
+      --bg-main: #1b1b1b;
+      --bg-sidebar: #141414;
+      --bg-card: #121212;
+      --border-subtle: #333333;
+      --accent-cyan: #72c8ff;
+      --accent-glow: rgba(114, 200, 255, 0.55);
+      --text-primary: #f2f2f2;
+      --text-secondary: #9a9a9a;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Animación pulsante del cursor azul de selección estilo Horizon OS */
+    @keyframes switchCursorPulse {
+      0%, 100% {
+        border-color: #6ec6ff;
+        box-shadow: 0 0 14px rgba(110, 198, 255, 0.5), inset 0 0 6px rgba(110, 198, 255, 0.25);
+      }
+      50% {
+        border-color: #a8e0ff;
+        box-shadow: 0 0 22px rgba(168, 224, 255, 0.8), inset 0 0 10px rgba(168, 224, 255, 0.4);
+      }
+    }
+
+    .switch-selected {
+      border: 3px solid #6ec6ff !important;
+      animation: switchCursorPulse 1.8s infinite ease-in-out;
+      transform: scale(1.015);
+      z-index: 10;
+    }
+
+    .switch-btn-selected {
+      border: 2px solid #6ec6ff !important;
+      animation: switchCursorPulse 1.8s infinite ease-in-out;
+      background-color: rgba(110, 198, 255, 0.12);
+    }
+
+    /* Scrollbar discreta estilo consola */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #141414;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #3a3a3a;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #555555;
+    }
+
+    /* Estilo de botones de consola inferiores */
+    .joycon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background-color: #e5e5e5;
+      color: #141414;
+      font-weight: 700;
+      font-size: 12px;
+      margin-right: 6px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.6);
+    }
+
+    /* Contenedor de carátulas */
+    .cover-art {
+      aspect-ratio: 1 / 1;
+      width: 112px;
+      height: 112px;
+      border-radius: 4px;
+      overflow: hidden;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65);
+      position: relative;
+      background: #222;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 640px) {
+      .cover-art {
+        width: 84px;
+        height: 84px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CABECERA SUPERIOR (estilo Borealis) -->
+  <header class="w-full h-16 px-6 md:px-10 flex items-center justify-between border-b border-[#444444] bg-[#181818] shrink-0 z-20">
+    <div class="flex items-center gap-4">
+      <!-- Icono cuadriculado/pixelado en blanco idéntico a la captura -->
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="text-white shrink-0">
+        <rect x="4" y="2" width="4" height="4" fill="currentColor"/>
+        <rect x="10" y="2" width="4" height="4" fill="currentColor"/>
+        <rect x="2" y="6" width="4" height="4" fill="currentColor"/>
+        <rect x="8" y="6" width="4" height="4" fill="currentColor"/>
+        <rect x="14" y="6" width="4" height="4" fill="currentColor"/>
+        <rect x="4" y="10" width="4" height="4" fill="currentColor"/>
+        <rect x="10" y="10" width="4" height="4" fill="currentColor"/>
+        <rect x="16" y="10" width="4" height="4" fill="currentColor"/>
+        <rect x="2" y="14" width="4" height="4" fill="currentColor"/>
+        <rect x="8" y="14" width="4" height="4" fill="currentColor"/>
+        <rect x="14" y="14" width="4" height="4" fill="currentColor"/>
+        <rect x="4" y="18" width="4" height="4" fill="currentColor"/>
+        <rect x="10" y="18" width="4" height="4" fill="currentColor"/>
+      </svg>
+      <h1 class="text-xl md:text-2xl font-normal tracking-wide text-[#f0f0f0]">All-in-One MOD</h1>
+    </div>
+
+    <!-- Indicador de estado de sistema Switch (Batería, Wi-Fi, Sonido UI) -->
+    <div class="flex items-center gap-4 text-xs md:text-sm text-[#aaaaaa]">
+      <button id="soundToggleBtn" onclick="toggleSound()" class="px-2.5 py-1 rounded border border-[#3a3a3a] hover:border-[#6ec6ff] text-xs flex items-center gap-1.5 transition" title="Activar/Silenciar sonidos UI">
+        <span id="soundIcon">🔇</span>
+        <span class="hidden sm:inline" id="soundLabel">UI Sound: OFF</span>
+      </button>
+      <span class="hidden md:inline font-mono text-xs text-[#888]">AMS 1.8.0 | E</span>
+      <div class="flex items-center gap-1.5">
+        <!-- Wi-Fi SVG -->
+        <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 18c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm-4.9-2.3l1.4 1.4C9.4 16.4 10.6 16 12 16s2.6.4 3.5 1.1l1.4-1.4C15.6 14.6 13.9 14 12 14s-3.6.6-4.9 1.7zm-2.8-2.8l1.4 1.4C7.3 13 9.5 12 12 12s4.7 1 6.3 2.3l1.4-1.4C17.7 11.1 15 10 12 10s-5.7 1.1-7.7 2.9zM1.5 10.1l1.4 1.4C5.3 9.3 8.5 8 12 8s6.7 1.3 9.1 3.5l1.4-1.4C19.7 7.5 16 6 12 6S4.3 7.5 1.5 10.1z"/>
+        </svg>
+        <span class="text-white font-medium">98%</span>
+        <!-- Batería SVG -->
+        <div class="w-6 h-3 border border-white rounded-sm p-0.5 flex items-center">
+          <div class="bg-[#4cd964] h-full w-full rounded-[1px]"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR CENTRAL: BARRA LATERAL + ÁREA PRINCIPAL -->
+  <div class="flex flex-1 overflow-hidden">
+
+    <!-- BARRA LATERAL IZQUIERDA -->
+    <aside id="sidebar" class="w-56 md:w-72 bg-[#141414] border-r border-[#2d2d2d] flex flex-col py-4 overflow-y-auto shrink-0 z-10">
+      <nav id="sidebarNav" class="flex flex-col space-y-0.5 px-3">
+        <!-- Generado dinámicamente por JS -->
+      </nav>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL DERECHA -->
+    <main id="mainContent" class="flex-1 bg-[#1c1c1c] flex flex-col overflow-hidden relative">
+      <!-- El contenido se renderiza dinámicamente según la pestaña activa -->
+    </main>
+
+  </div>
+
+  <!-- BARRA INFERIOR DE CONTROLES ESTILO NINTENDO SWITCH -->
+  <footer class="w-full h-11 px-6 md:px-10 bg-[#181818] border-t border-[#383838] flex items-center justify-between text-xs md:text-sm text-[#e0e0e0] shrink-0 z-20">
+    <div class="flex items-center gap-2 text-[#8e8e8e]">
+      <span class="hidden sm:inline" id="footerHint">Usa las flechas del teclado o el ratón para navegar</span>
+    </div>
+    <div class="flex items-center gap-4 md:gap-6">
+      <div class="flex items-center cursor-pointer hover:text-white" onclick="triggerSearchFocus()">
+        <span class="joycon-btn">Y</span>
+        <span data-i18n="btnSearch">Search</span>
+      </div>
+      <div class="flex items-center cursor-pointer hover:text-white" onclick="toggleViewMode()">
+        <span class="joycon-btn">X</span>
+        <span data-i18n="btnView">View</span>
+      </div>
+      <div class="flex items-center cursor-pointer hover:text-white" onclick="handleBackAction()">
+        <span class="joycon-btn">B</span>
+        <span data-i18n="btnBack">Back</span>
+      </div>
+      <div class="flex items-center cursor-pointer hover:text-white" onclick="handleSelectAction()">
+        <span class="joycon-btn">A</span>
+        <span data-i18n="btnSelect">OK</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL ESTILO HORIZON OS PARA DETALLES / DESCARGA / INSTALACIÓN -->
+  <div id="switchModal" class="fixed inset-0 bg-black/75 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-[#232323] border border-[#444444] rounded-lg w-full max-w-xl shadow-2xl overflow-hidden animate-[fadeIn_0.15s_ease-out]">
+      <!-- Cabecera Modal -->
+      <div class="px-6 py-4 border-b border-[#383838] flex items-center justify-between bg-[#1d1d1d]">
+        <h3 id="modalTitle" class="text-lg font-medium text-white">Título del Elemento</h3>
+        <button onclick="closeModal()" class="text-[#999] hover:text-white text-xl leading-none px-2">&times;</button>
+      </div>
+
+      <!-- Cuerpo Modal -->
+      <div id="modalBody" class="p-6 space-y-4">
+        <!-- Contenido dinámico -->
+      </div>
+
+      <!-- Barra de progreso simulada -->
+      <div id="modalProgressContainer" class="px-6 pb-4 hidden">
+        <div class="flex justify-between text-xs text-[#72c8ff] mb-1.5">
+          <span id="modalProgressStatus">Descargando paquete NSP/NRO...</span>
+          <span id="modalProgressPercent">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-[#121212] rounded-full overflow-hidden border border-[#333]">
+          <div id="modalProgressBar" class="h-full bg-gradient-to-r from-[#3898ff] to-[#72c8ff] transition-all duration-150" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Botones inferiores Modal -->
+      <div class="grid grid-cols-2 border-t border-[#383838] bg-[#1b1b1b]">
+        <button id="modalCancelBtn" onclick="closeModal()" class="py-3.5 text-center text-sm font-medium text-[#cccccc] hover:bg-[#2a2a2a] border-r border-[#383838] transition">
+          Cancelar (B)
+        </button>
+        <button id="modalConfirmBtn" onclick="startSimulatedInstall()" class="py-3.5 text-center text-sm font-semibold text-[#72c8ff] hover:bg-[#24323d] transition">
+          Descargar / Instalar (A)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTIFICACIÓN TOAST ESTILO SWITCH -->
+  <div id="switchToast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-[#141414]/95 border border-[#6ec6ff] text-white px-5 py-2.5 rounded-full shadow-lg text-sm flex items-center gap-2.5 opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+    <span class="w-2.5 h-2.5 rounded-full bg-[#6ec6ff] animate-ping"></span>
+    <span id="toastMessage">Operación completada</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL Y TRADUCCIONES
+    // =========================================================================
+    const state = {
+      lang: 'en', // 'en' por defecto como en la captura, cambiable a 'es' en Language
+      activeTab: 'ports',
+      focusZone: 'content', // 'sidebar' | 'topControls' | 'content'
+      sidebarIndex: 5, // 'Ports' está en índice 5 (0-based)
+      topControlIndex: 0, // 0 = Grid/List, 1 = Search
+      selectedCardIndex: 4, // 'DmC: Devil May Cry' está en índice 4 (centro de la segunda fila, como en la captura)
+      viewMode: 'grid', // 'grid' | 'list'
+      searchQuery: '',
+      searchOpen: false,
+      modalOpen: false,
+      installing: false,
+      soundEnabled: false
+    };
+
+    const i18n = {
+      en: {
+        about: 'About',
+        update_ams: 'Update Atmosphère',
+        firmwares: 'Download firmwares',
+        themes: 'Themes',
+        apps: 'Apps',
+        ports: 'Ports',
+        forwarders: 'Forwarders',
+        mtp: 'MTP Installer',
+        tools: 'Tools',
+        language: 'Language',
+        gamesCount: '{n} games',
+        gridBtn: 'Grid',
+        listBtn: 'List',
+        searchBtn: 'Search',
+        searchPlaceholder: 'Filter games, ports, titles...',
+        btnSearch: 'Search',
+        btnView: 'View',
+        btnBack: 'Back',
+        btnSelect: 'OK',
+        installBtn: 'Download / Install (A)',
+        cancelBtn: 'Cancel (B)',
+        hint: 'Use Arrow Keys / Enter / Esc or Mouse to navigate'
+      },
+      es: {
+        about: 'Acerca de',
+        update_ams: 'Actualizar Atmosphère',
+        firmwares: 'Descargar firmwares',
+        themes: 'Temas',
+        apps: 'Aplicaciones',
+        ports: 'Ports',
+        forwarders: 'Forwarders',
+        mtp: 'Instalador MTP',
+        tools: 'Herramientas',
+        language: 'Idioma',
+        gamesCount: '{n} juegos',
+        gridBtn: 'Cuadrícula',
+        listBtn: 'Lista',
+        searchBtn: 'Buscar',
+        searchPlaceholder: 'Filtrar juegos, ports, títulos...',
+        btnSearch: 'Buscar',
+        btnView: 'Vista',
+        btnBack: 'Atrás',
+        btnSelect: 'Aceptar',
+        installBtn: 'Descargar / Instalar (A)',
+        cancelBtn: 'Cancelar (B)',
+        hint: 'Usa Flechas / Enter / Esc o el Ratón para navegar'
+      }
+    };
+
+    // =========================================================================
+    // SONIDO SUTIL ESTILO NINTENDO SWITCH (Tone.js)
+    // =========================================================================
+    let synth = null;
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      const icon = document.getElementById('soundIcon');
+      const label = document.getElementById('soundLabel');
+      if (state.soundEnabled) {
+        if (!synth && window.Tone) {
+          Tone.start();
+          synth = new Tone.Synth({
+            oscillator: { type: 'sine' },
+            envelope: { attack: 0.005, decay: 0.04, sustain: 0, release: 0.04 }
+          }).toDestination();
+          synth.volume.value = -14;
+        }
+        icon.textContent = '🔊';
+        label.textContent = 'UI Sound: ON';
+        playTick('C6');
+      } else {
+        icon.textContent = '🔇';
+        label.textContent = 'UI Sound: OFF';
+      }
+    }
+
+    function playTick(note = 'G5') {
+      if (state.soundEnabled && synth) {
+        try {
+          synth.triggerAttackRelease(note, '32n');
+        } catch (e) {}
+      }
+    }
+
+    // =========================================================================
+    // DEFINICIÓN DEL MENÚ LATERAL (EXACTO A LA CAPTURA)
+    // =========================================================================
+    const menuItems = [
+      {
+        id: 'about',
+        key: 'about',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>`
+      },
+      {
+        id: 'update_ams',
+        key: 'update_ams',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 8v6m0 0l-2.5-2.5M12 14l2.5-2.5"/><circle cx="12" cy="18" r="0.8" fill="currentColor"/></svg>`
+      },
+      {
+        id: 'firmwares',
+        key: 'firmwares',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="1"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>`
+      },
+      {
+        id: 'themes',
+        key: 'themes',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>`
+      },
+      {
+        id: 'apps',
+        key: 'apps',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h4v4H4V4zm6 0h4v4h-4V4zm6 0h4v4h-4V4zM4 10h4v4H4v-4zm6 0h4v4h-4v-4zm6 0h4v4h-4v-4zM4 16h4v4H4v-4zm6 0h4v4h-4v-4zm6 0h4v4h-4v-4z"/></svg>`
+      },
+      {
+        id: 'ports',
+        key: 'ports',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>`
+      },
+      {
+        id: 'forwarders',
+        key: 'forwarders',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`
+      },
+      {
+        id: 'mtp',
+        key: 'mtp',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M15 7v4h1v2h-3V5h2l-3-4-3 4h2v8H8v-2.07c.7-.37 1.2-1.08 1.2-1.93 0-1.21-.99-2.2-2.2-2.2-1.21 0-2.2.99-2.2 2.2 0 .85.5 1.56 1.2 1.93V13c0 1.11.89 2 2 2h3v3.05c-.71.37-1.2 1.1-1.2 1.95 0 1.22.99 2.2 2.2 2.2 1.21 0 2.2-.98 2.2-2.2 0-.85-.49-1.58-1.2-1.95V15h3c1.11 0 2-.89 2-2v-2h1V7h-4z"/></svg>`
+      },
+      {
+        id: 'tools',
+        key: 'tools',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>`
+      },
+      {
+        id: 'language',
+        key: 'language',
+        icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M11.5 3a17 17 0 0 0 0 18M12.5 3a17 17 0 0 1 0 18"/></svg>`
+      }
+    ];
+
+    // =========================================================================
+    // CATÁLOGO DE PORTS (INCLUYE LOS 9 DE LA CAPTURA EN ORDEN EXACTO + EXTRAS)
+    // =========================================================================
+    const portsData = [
+      {
+        id: 'mk9',
+        title: 'Mortal Kombat 9 Komplete Edition',
+        size: '9.4 GB',
+        version: 'v1.0.2 Port',
+        author: 'Vita/Switch Homebrew Team',
+        req: 'Atmosphère 1.6.0+ | OC Recommended',
+        desc: 'Port completo de Mortal Kombat (2011) Komplete Edition con todos los luchadores DLC, modo historia a 60 FPS y soporte multijugador local.',
+        coverSVG: `
+          <svg viewBox="0 0 200 200" class="w-full h-full">
+            <defs>
+              <linearGradient id="mkBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#3b0d00"/>
+                <stop offset="50%" stop-color="#8a2300"/>
+                <stop offset="100%" stop-color="#0a1628"/>
+              </linearGradient>
+            </defs>
+            <rect width="200" height="200" fill="url(#mkBg)"/>
+            <circle cx="65" cy="115" r="45" fill="#ff6a00" opacity="0.35"/>
+            <circle cx="140" cy="115" r="45" fill="#009dff" opacity="0.35"/>
+            <!-- Siluetas Scorpion vs Sub-Zero -->
+            <path d="M40 180 Q65 95 95 120 L85 180 Z" fill="#f59e0b"/>
+            <path d="M165 180 Q135 95 105 120 L115 180 Z" fill="#38bdf8"/>
+            <rect x="12" y="12" width="176" height="36" rx="4" fill="#1a0500" stroke="#f59e0b" stroke-width="2"/>
+            <text x="100" y="30" text-anchor="middle" fill="#fbbf24" font-weight="900" font-size="14" font-family="serif">MORTAL KOMBAT</text>
+            <text x="100" y="42" text-anchor="middle" fill="#e5e7eb" font-weight="700" font-size="8">KOMPLETE EDITION</text>
+            <rect x="155" y="155" width="32" height="32" rx="6" fill="#e11d48"/>
+            <text x="171" y="175" text-anchor="middle" fill="white" font-size="10" font-weight="bold">NSP</text>
+          </svg>`
+      },
+      {
+        id: 'masseffect',
+        title: 'Mass Effect',
+        size: '7.8 GB',
+        version: 'v1.1.0',
+        author: 'N7 Switch Port',
+        req: 'FW 17.0.0+ | 4GB RAM Mode',
+        desc: 'La épica aventura espacial del Comandante Shepard adaptada a Nintendo Switch con controles Joy-Con nativos y texturas mejoradas.',
+        coverSVG: `
+          <svg viewBox="0 0 200 200" class="w-full h-full">
+            <defs>
+              <radialGradient id="meGlow" cx="50%" cy="55%" r="55%">
+                <stop offset="0%" stop-color="#ffedd5"/>
+                <stop offset="35%" stop-color="#ea580c"/>
+                <stop offset="100%" stop-color="#090d16"/>
+              </radialGradient>
+            </defs>
+            <rect width="200" height="200" fill="url(#meGlow)"/>
+            <path d="M75 185 L88 105 L112 105 L125 185 Z" fill="#1e293b"/>
+            <circle cx="100" cy="92" r="14" fill="#fed7aa"/>
+            <text x="100" y="32" text-anchor="middle" fill="#ffffff" font-weight="800" font-size="22" letter-spacing="2">MASS</text>
+            <text x="100" y="50" text-anchor="middle" fill="#93c5fd" font-weight="600" font-size="13" letter-spacing="4">EFFECT</text>
+          </svg>`
+      },
+      {
+        id: 'blur',
+        title: 'Blur',
+        size: '5.2 GB',
+        version: 'v1.0.4',
+        author: 'BizarrePortNX',
+        req: 'Atmosphère 1.5.0+',
+        desc: 'Carreras arcade frenéticas con potenciadores de energía, coches reales licenciados y pantalla dividida para hasta 4 jugadores.',
+        coverSVG: `
+          <svg viewBox="0 0 200 200" class="w-full h-full">
+            <defs>
+              <linearGradient id="blurBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#065f46"/>
+                <stop offset="50%" stop-color="#1e293b"/>
+                <stop offset="100%" stop-color="#0f172a"/>
+              </linearGradient>
+            </defs>
+            <rect width="200" height="200" fill="url(#blurBg)"/>
+            <!-- Pista en perspectiva -->
+            <polygon points="75,90 125,90 195,200 5,200" fill="#334155"/>
+            <line x1="100" y1="90" x2="100" y2="200" stroke="#facc15" stroke-width="4" stroke-dasharray="14,10"/>
+            <!-- Coches con estela neón -->
+            <rect x="28" y="110" width="56" height="32" rx="8" fill="#eab308"/>
+            <rect x="115" y="105" width="58" height="34" rx="8" fill="#e11d48"/>
+            <circle cx="55" cy="125" r="22" fill="#38bdf8" opacity="0.45"/>
+            <circle cx="145" cy="122" r="22" fill="#f43f5e" opacity="0.45"/>
+            <text x="100" y="45" text-anchor="middle" fill="#ffffff" font-weight="900" font-size="30" font-style="italic">BLUR</text>
+          </svg>`
+      },
+      {
+        id: 'umvc3',
+        title: 'Ultimate Marvel vs Capcom 3',
+        size: '3.6 GB',
+        version: 'v2.0.0',
+        author: 'CapcomNX Community',
+        req: 'FW 16.0.0+ | 60 FPS Locked',
+        desc: 'Combates 3v3 espectaculares con más de 50 personajes icónicos de Marvel y Capcom funcionando a 60 cuadros por segundo estables.',
+        coverSVG: `
+          <svg viewBox="0 0 200 200" class="w-full h-full">
+            <defs>
+              <linearGradient id="umvcBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#1d4ed8"/>
+                <stop offset="50%" stop-color="#dc2626"/>
+                <stop offset="100%" stop-color="#f59e0b"/>
+              </linearGradient>
+            </defs>
+            <rect width="200" height="200" fill="url(#umvcBg)"/>
+            <circle cx="100" cy="115" r="65" fill="#fef08a" opacity="0.25"/>
+            <text x="100" y="26" text-anchor="middle" fill="#fff" font-weight="800" font-size="11" letter-spacing="1">ULTIMATE</text>
+            <rect x="35" y="30" width="130" height="24" rx="3" fill="#dc2626" stroke="#fff" stroke-width="1.5"/>
+            <text x="100" y="47" text-anchor="middle" fill="#fff" font-weight="900" font-size="16">MARVEL</text>
+            <text x="100" y="68" text-anchor="middle" fill="#fde047" font-weight="900" font-size="14">VS CAPCOM 3</text>
+            <!-- Siluetas héroes -->
+            <path d="M55 190 L80 110 L120 110 L145 190 Z" fill="#312e81"/>
+            <circle cx="100" cy="105" r="18" fill="#a855f7"/>
+          </svg>`
+      },
+      {
+        id: 'dmc',
+        title: 'DmC: Devil May Cry',
+        size: '6.9 GB',
+        version: 'v1.2.1 Definitive',
+        author: 'NinjaSwitch Port',
+        req: 'Atmosphère 1.7.0+ | Handheld/Docked',
+        desc: 'Hack & slash frenético protagonizado por Dante en el Limbo. Incluye resolución dinámica 720p/1080p y modo Palacio Sangriento.',
+        coverSVG: `
+          <svg viewBox="0 0 200 200" class="w-full h-full">
+            <defs>
+              <linearGradient id="dmcBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#cbd5e1"/>
+                <stop offset="55%" stop-color="#f97316"/>
+                <stop offset="100%" stop-color="#7f1d1d"/>
+              </linearGradient>
+            </defs>
+            <rect width="200" height="200" fill="url(#dmcBg)"/>
+            <!-- Logo estilizado DmC -->
+            <text x="85" y="54" text-anchor="middle" fill="#0f172a" font-weight="900" font-size="44" font-family="serif">DmC</text>
+            <text x="90" y="68" text-anchor="middle" fill="#1e293b" font-weight="700" font-size="8" letter-spacing="1">Devil May Cry</text>
+            <!-- Dante en el centro con espada Rebellion y gabardina -->
+            <path d="M72 195 L84 115 L116 115 L128 195 Z" fill="#111827"/>
+            <path d="M84 115 L74 175 L86 175 Z" fill="#b91c1c"/>
+            <path d="M116 115 L126 175 L114 175 Z" fill="#b91c1c"/>
+            <circle cx="100" cy="102" r="11" fill="#fde68a"/>
+            <!-- Espada -->
+            <line x1="118" y1="95" x2="148" y2="185" stroke="#e2e8f0" stroke-width="4"/>
+          </svg>`
+      },
+      {
+        id: 'forza1',
+        title: 'Forza Horizon 1',
+        size: '8.1 GB',
+        version: 'v1.0.5',
+        author: 'HorizonNX Team',
+        req: 'FW 18.0.0+ | OC GPU 768MHz',
+        desc: 'El festival de automovilismo en mundo abierto de Colorado llega a Switch con ciclo día/noche completo y más de 200 vehículos.',
+        coverSVG: `
+          <svg viewBox="0 0 200 200" class="w-full h-full">
+            <defs>
+              <linearGradient id="fhSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="60%" stop-color="#fb923c"/>
+                <stop offset="100%" stop-color="#475569"/>
+              </linearGradient>
+            </defs>
+            <rect width="200" height="200" fill="url(#fhSky)"/>
+            <!-- Montañas Colorado -->
+            <polygon points="0,120 55,65 115,120" fill="#64748b"/>
+            <polygon points="80,120 145,60 200,120" fill="#475569"/>
+            <!-- Carretera -->
+            <polygon points="0,120 200,120 200,200 0,200" fill="#334155"/>
+            <!-- Viper Amarillo -->
+            <path d="M35 162 Q65 122 135 128 L175 155 L165 178 L30 178 Z" fill="#facc15"/>
+            <path d="M75 130 L125 130 L135 148 L65 148 Z" fill="#1e293b"/>
+            <circle cx="62" cy="176" r="14" fill="#0f172a"/>
+            <circle cx="145" cy="176" r="14" fill="#0f172a"/>
+            <!-- Logo Forza Horizon -->
+            <rect x="14" y="14" width="110" height="32" rx="4" fill="#0f172a" opacity="0.8"/>
+            <text x="69" y="27" text-anchor="middle" fill="#cbd5e1" font-size="8" font-weight="700">FORZA</text>
+            <text x="69" y="41" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="900">HORIZON</text>
+          </svg>`
+      },
+      {
+        id: 'wolverine',
+        title: 'X-Men Origins Wolverine',
+        size: '6.3 GB',
+        version: 'v1.0.1 Uncaged',
+        author: 'RavenNX Port',
+        req: 'Atmosphère 1.6.0+',
+        desc: 'La edición Uncaged sin censura de X-Men Origins: Wolverine con regeneración en tiempo real y combate visceral.',
+        coverSVG: `
+          <svg viewBox="0 0 200 200" class="w-full h-full">
+            <rect width="200" height="200" fill="#18120e"/>
+            <circle cx="100" cy="115" r="55" fill="#92400e" opacity="0.4"/>
+            <text x="100" y="24" text-anchor="middle" fill="#d97706" font-weight="800" font-size="11">X-MEN ORIGINS</text>
+            <text x="100" y="42" text-anchor="middle" fill="#f8fafc" font-weight="900" font-size="16" letter-spacing="1">WOLVERINE</text>
+            <!-- Rostro y garras de adamantium -->
+            <circle cx="100" cy="110" r="32" fill="#d97706"/>
+            <path d="M68 95 Q100 65 132 95 L125 110 L75 110 Z" fill="#09090b"/>
+            <line x1="35" y1="190" x2="75" y2="115" stroke="#e2e8f0" stroke-width="4"/>
+            <line x1="50" y1="195" x2="82" y2="120" stroke="#e2e8f0" stroke-width="4"/>
+            <line x1="165" y1="190" x2="125" y2="115" stroke="#e2e8f0" stroke-width="4"/>
+            <line x1="150" y1="195" x2="118" y2="120" stroke="#e2e8f0" stroke-width="4"/>
+          </svg>`
+      },
+      {
+        id: 'banjo',
+        title: 'Banjo-Kazooie: Nuts & Bolts',
+        size: '5.8 GB',
+        version: 'v1.1.2',
+        author: 'RareSwitch Community',
+        req: 'FW 17.0.0+ | 60 FPS Patch',
+        desc: 'Construye vehículos personalizados pieza a pieza y explora Showdown Town junto a Banjo y Kazooie en alta definición.',
+        coverSVG: `
+          <svg viewBox="0 0 200 200" class="w-full h-full">
+            <defs>
+              <linearGradient id="bkBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0284c7"/>
+                <stop offset="100%" stop-color="#22c55e"/>
+              </linearGradient>
+            </defs>
+            <rect width="200" height="200" fill="url(#bkBg)"/>
+            <text x="100" y="30" text-anchor="middle" fill="#fde047" stroke="#1e3a8a" stroke-width="1" font-weight="900" font-size="18">BANJO-</text>
+            <text x="100" y="50" text-anchor="middle" fill="#fde047" stroke="#1e3a8a" stroke-width="1" font-weight="900" font-size="18">KAZOOIE</text>
+            <!-- Banjo y Kazooie estilizados -->
+            <circle cx="105" cy="128" r="38" fill="#92400e"/>
+            <ellipse cx="105" cy="142" rx="22" ry="16" fill="#fde68a"/>
+            <path d="M125 90 L165 75 L140 105 Z" fill="#ef4444"/>
+            <polygon points="155,78 182,82 158,92" fill="#facc15"/>
+          </svg>`
+      },
+      {
+        id: 'deadpool',
+        title: 'Deadpool',
+        size: '5.5 GB',
+        version: 'v1.0.3',
+        author: 'MercWithAMouthNX',
+        req: 'Atmosphère 1.6.0+',
+        desc: 'Acción irreverente en tercera persona con katanas, pistolas, teletransporte y el humor rompe-cuarta-pared de Wade Wilson.',
+        coverSVG: `
+          <svg viewBox="0 0 200 200" class="w-full h-full">
+            <rect width="200" height="200" fill="#f1f5f9"/>
+            <!-- Katanas cruzadas -->
+            <line x1="40" y1="30" x2="160" y2="170" stroke="#334155" stroke-width="8"/>
+            <line x1="160" y1="30" x2="40" y2="170" stroke="#334155" stroke-width="8"/>
+            <!-- Cuerpo Deadpool -->
+            <ellipse cx="100" cy="75" rx="26" ry="32" fill="#dc2626"/>
+            <ellipse cx="90" cy="72" rx="8" ry="11" fill="#09090b"/>
+            <ellipse cx="110" cy="72" rx="8" ry="11" fill="#09090b"/>
+            <circle cx="90" cy="72" r="3" fill="#ffffff"/>
+            <circle cx="110" cy="72" r="3" fill="#ffffff"/>
+            <rect x="65" y="108" width="70" height="65" rx="14" fill="#dc2626"/>
+            <rect x="20" y="152" width="160" height="32" rx="4" fill="#09090b" stroke="#dc2626" stroke-width="2"/>
+            <text x="100" y="174" text-anchor="middle" fill="#ffffff" font-weight="900" font-size="18" letter-spacing="2">DEADPOOL</text>
+          </svg>`
+      },
+      {
+        id: 'gtavc',
+        title: 'Grand Theft Auto: Vice City Nextgen',
+        size: '4.7 GB',
+        version: 'v1.4.0',
+        author: 'reVC Switch Team',
+        req: 'FW 16.0.0+ | 60 FPS',
+        desc: 'Ingeniería inversa nativa de GTA Vice City para Nintendo Switch con soporte panorámico, controles modernos y mejoras visuales.',
+        coverSVG: `
+          <svg viewBox="0 0 200 200" class="w-full h-full">
+            <defs>
+              <linearGradient id="vcBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ec4899"/>
+                <stop offset="100%" stop-color="#06b6d4"/>
+              </linearGradient>
+            </defs>
+            <rect width="200" height="200" fill="url(#vcBg)"/>
+            <rect x="16" y="16" width="168" height="168" fill="none" stroke="#111827" stroke-width="6"/>
+            <text x="100" y="88" text-anchor="middle" fill="#ffffff" font-weight="900" font-size="26">GTA</text>
+            <text x="100" y="122" text-anchor="middle" fill="#fbcfe8" font-weight="800" font-size="22" font-style="italic">Vice City</text>
+          </svg>`
+      },
+      {
+        id: 'fallout3',
+        title: 'Fallout 3: Game of the Year',
+        size: '7.2 GB',
+        version: 'v1.0.8',
+        author: 'WastelandNX',
+        req: 'Atmosphère 1.7.0+ | 4GB RAM',
+        desc: 'Explora Yermo Capital desde el Refugio 101 en modo portátil con todas las expansiones incluidas y sistema V.A.T.S.',
+        coverSVG: `
+          <svg viewBox="0 0 200 200" class="w-full h-full">
+            <rect width="200" height="200" fill="#1c251c"/>
+            <circle cx="100" cy="110" r="55" fill="#4d7c0f" opacity="0.5"/>
+            <text x="100" y="45" text-anchor="middle" fill="#bef264" font-weight="900" font-size="24" letter-spacing="2">FALLOUT 3</text>
+            <rect x="72" y="75" width="56" height="75" rx="12" fill="#3f6212" stroke="#a3e635" stroke-width="3"/>
+            <circle cx="100" cy="105" r="14" fill="#bef264"/>
+          </svg>`
+      },
+      {
+        id: 'hl2',
+        title: 'Half-Life 2 + Episodes',
+        size: '4.1 GB',
+        version: 'v2.3.1 SourceNX',
+        author: 'SourceEngine Switch',
+        req: 'FW 15.0.0+ | Gyro Aim',
+        desc: 'Motor Source nativo en Nintendo Switch con apuntado por giroscopio Joy-Con, Half-Life 2, Episode One y Episode Two.',
+        coverSVG: `
+          <svg viewBox="0 0 200 200" class="w-full h-full">
+            <rect width="200" height="200" fill="#18181b"/>
+            <circle cx="100" cy="100" r="64" fill="none" stroke="#f97316" stroke-width="10"/>
+            <text x="100" y="122" text-anchor="middle" fill="#f97316" font-weight="900" font-size="72">λ</text>
+            <text x="165" y="65" text-anchor="middle" fill="#f97316" font-weight="900" font-size="24">2</text>
+          </svg>`
+      }
+    ];
+
+    // =========================================================================
+    // DATOS PARA EL RESTO DE PESTAÑAS DEL MENÚ LATERAL
+    // =========================================================================
+    const tabContentsData = {
+      about: {
+        title: 'All-in-One MOD v2.14.0-NX',
+        subtitle: 'Utilidad todo-en-uno para Nintendo Switch (Atmosphère / Hekate / Ports)',
+        items: [
+          { name: 'Versión de la Aplicación', detail: 'v2.14.0 (Compilación Borealis UI)', badge: 'Actualizado' },
+          { name: 'Estado del Sistema', detail: 'Nintendo Switch (Erista/Mariko) - HOS 19.0.1 | AMS 1.8.0|E', badge: 'Online' },
+          { name: 'Servidor de Repositorios', detail: 'https://repo.aio-mod-switch.org/v2/catalog.json', badge: 'Conectado (38ms)' },
+          { name: 'Créditos & Licencias', detail: 'Basado en Borealis UI, AIO-Switch-Updater & Comunidad Scene NX', badge: 'GPLv3' }
+        ]
+      },
+      update_ams: {
+        title: 'Actualizar Atmosphère CFW',
+        subtitle: 'Descarga e instala las últimas versiones oficiales y pre-releases de Atmosphère + fusee.bin',
+        items: [
+          { name: 'Atmosphère 1.8.0 (Latest Stable)', detail: 'Soporte completo para HOS 19.0.1 + mesosphère actualizado', badge: 'Recomendado', size: '18.4 MB' },
+          { name: 'Atmosphère 1.7.1', detail: 'Estable para HOS 18.1.0 - Incluye parches de compatibilidad', badge: 'Estable', size: '17.9 MB' },
+          { name: 'Hekate v6.2.2 + Nyx v1.6.4', detail: 'Bootloader oficial con gestor de emuMMC y particiones', badge: 'Bootloader', size: '11.2 MB' },
+          { name: 'Sigpatches + Sys-patch 1.5.4', detail: 'Módulo de parches automáticos en memoria para homebrew y backups', badge: 'Esencial', size: '2.1 MB' }
+        ]
+      },
+      firmwares: {
+        title: 'Descargar Firmwares Oficiales',
+        subtitle: 'Paquetes de firmware listos para instalar mediante Daybreak en /firmware/',
+        items: [
+          { name: 'Firmware 19.0.1', detail: 'Última actualización oficial de sistema Nintendo Switch', badge: '19.0.1', size: '342 MB' },
+          { name: 'Firmware 18.1.0', detail: 'Máxima compatibilidad con sysmodules y temas antiguos', badge: '18.1.0', size: '335 MB' },
+          { name: 'Firmware 17.0.1', detail: 'Versión clásica ligera recomendada para consolas con poco espacio', badge: '17.0.1', size: '328 MB' },
+          { name: 'Firmware 16.1.0', detail: 'Compatible con todos los ports clásicos sin parches extra', badge: '16.1.0', size: '319 MB' }
+        ]
+      },
+      themes: {
+        title: 'Temas Personalizados (NXThemes)',
+        subtitle: 'Instala temas para el menú Home y pantalla de bloqueo con NXThemesInstaller',
+        items: [
+          { name: 'OLED Pure Black Horizon', detail: 'Tema minimalista negro puro ideal para pantallas Switch OLED', badge: 'Popular', size: '4.5 MB' },
+          { name: 'Switch Pro Cyber Cyan', detail: 'Acentos neón azul cian inspirados en All-in-One MOD', badge: 'Nuevo', size: '6.2 MB' },
+          { name: 'Retro GameCube Purple', detail: 'Iconos clásicos y disposición horizontal tipo menú GameCube', badge: 'Clásico', size: '8.1 MB' },
+          { name: 'Clean Glassmorphism Dark', detail: 'Tarjetas translúcidas con iconos centrados de 2 filas', badge: 'Minimal', size: '5.0 MB' }
+        ]
+      },
+      apps: {
+        title: 'Homebrew App Store & Utilidades',
+        subtitle: 'Aplicaciones esenciales .nro instaladas directamente en /switch/',
+        items: [
+          { name: 'DBI Installer (v658)', detail: 'Instalador universal vía MTP, USB, FTP y navegador web', badge: 'Imprescindible', size: '3.8 MB' },
+          { name: 'JKSV Save Manager', detail: 'Copia de seguridad y restauración de partidas guardadas', badge: 'Saves', size: '4.1 MB' },
+          { name: 'EdiZon SE + Breeze', detail: 'Gestor de trucos (cheats) y editor hexadecimal en tiempo real', badge: 'Cheats', size: '7.4 MB' },
+          { name: 'RetroArch NX 1.19.1', detail: 'Emulador multisistema con núcleos optimizados para Switch', badge: 'Emulación', size: '185 MB' },
+          { name: 'Moonlight-Switch', detail: 'Streaming de juegos de PC a 1080p 60fps con baja latencia', badge: 'Streaming', size: '12.6 MB' }
+        ]
+      },
+      forwarders: {
+        title: 'NSP Forwarders Generator',
+        subtitle: 'Crea accesos directos en el menú principal de Switch para tus archivos .nro y ROMs',
+        items: [
+          { name: 'RetroArch Forwarder Creator', detail: 'Genera iconos individuales en el menú Home para cada juego retro', badge: 'Generador', size: '1.5 MB' },
+          { name: 'Homebrew Menu NSP Forwarder', detail: 'Acceso directo rápido al hbmenu sin necesidad de mantener R', badge: 'Sistema', size: '1.2 MB' },
+          { name: 'PPSSPP Standalone Forwarder', detail: 'Acceso directo con icono oficial de PSP para el menú principal', badge: 'PSP', size: '1.8 MB' },
+          { name: 'Tinfoil / DBI Home Shortcut', detail: 'Lanzador directo desde la pantalla de inicio de Horizon OS', badge: 'Utilidad', size: '1.1 MB' }
+        ]
+      },
+      mtp: {
+        title: 'MTP Responder & USB Installer',
+        subtitle: 'Conecta tu Nintendo Switch al PC por cable USB-C para transferir archivos sin sacar la microSD',
+        items: [
+          { name: 'Iniciar Servidor MTP (SD Card + NAND)', detail: 'Monta la tarjeta microSD completa en Windows, macOS o Linux', badge: 'Activar MTP', size: 'USB 3.0' },
+          { name: 'MTP Install (Arrastrar NSP / XCI / NSZ)', detail: 'Crea una carpeta virtual "Install" para instalar juegos al vuelo', badge: 'Instalador', size: 'Alta Velocidad' },
+          { name: 'Servidor FTP Local (ftpsrv)', detail: 'Transferencia inalámbrica en red local puerto 5000 (192.168.1.42)', badge: 'Wi-Fi FTP', size: 'Puerto 5000' }
+        ]
+      },
+      tools: {
+        title: 'Herramientas del Sistema (Tools)',
+        subtitle: 'Mantenimiento avanzado, overclocking, copias de seguridad y limpieza de caché',
+        items: [
+          { name: 'sys-clk Manager (Overclocking)', detail: 'Configura perfiles de CPU/GPU/RAM por juego en modo portátil', badge: 'Rendimiento', size: '2.4 MB' },
+          { name: 'Limpiar Caché de Actualizaciones', detail: 'Elimina actualizaciones pendientes descargadas en segundo plano', badge: 'Seguridad', size: '0 KB' },
+          { name: 'Sincronizar Reloj NTP por Internet', detail: 'Corrige la hora del sistema tras usar emuladores o modo avión', badge: 'Red', size: 'Instantáneo' },
+          { name: 'Reiniciar a Payload (Hekate)', detail: 'Reinicia la consola directamente al menú de Hekate sin RCM Jig', badge: 'Reboot', size: 'Payload' }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // RENDERIZADO DE LA INTERFAZ
+    // =========================================================================
+    function renderSidebar() {
+      const nav = document.getElementById('sidebarNav');
+      nav.innerHTML = '';
+
+      menuItems.forEach((item, idx) => {
+        const isActive = state.activeTab === item.id;
+        const isFocused = state.focusZone === 'sidebar' && state.sidebarIndex === idx;
+
+        const btn = document.createElement('button');
+        btn.className = `
+          relative flex items-center gap-3.5 px-4 py-3 rounded text-left transition-all duration-100
+          ${isActive ? 'text-[#72c8ff] font-medium' : 'text-[#e2e2e2] hover:text-white'}
+          ${isFocused ? 'switch-btn-selected bg-[#1f2933]' : 'border-2 border-transparent'}
+        `;
+        btn.onclick = () => {
+          playTick('E5');
+          state.sidebarIndex = idx;
+          state.activeTab = item.id;
+          state.focusZone = 'content';
+          state.selectedCardIndex = 0;
+          if (item.id === 'ports') state.selectedCardIndex = 4; // DmC por defecto
+          renderAll();
+        };
+
+        // Indicador vertical azul izquierdo idéntico al de 'Ports' en la captura
+        const indicator = isActive
+          ? `<span class="absolute left-0 top-2 bottom-2 w-1 bg-[#72c8ff] rounded-r shadow-[0_0_8px_#72c8ff]"></span>`
+          : '';
+
+        btn.innerHTML = `
+          ${indicator}
+          <span class="${isActive ? 'text-[#72c8ff]' : 'text-[#e5e5e5]'} shrink-0">${item.icon}</span>
+          <span class="text-[15px] md:text-[16px] truncate">${i18n[state.lang][item.key]}</span>
+        `;
+        nav.appendChild(btn);
+      });
+    }
+
+    function getFilteredPorts() {
+      if (!state.searchQuery.trim()) return portsData;
+      const q = state.searchQuery.toLowerCase();
+      return portsData.filter(p => p.title.toLowerCase().includes(q));
+    }
+
+    function renderMainContent() {
+      const main = document.getElementById('mainContent');
+
+      // Actualizar textos del footer
+      document.querySelector('[data-i18n="btnSearch"]').textContent = i18n[state.lang].btnSearch;
+      document.querySelector('[data-i18n="btnView"]').textContent = i18n[state.lang].btnView;
+      document.querySelector('[data-i18n="btnBack"]').textContent = i18n[state.lang].btnBack;
+      document.querySelector('[data-i18n="btnSelect"]').textContent = i18n[state.lang].btnSelect;
+      document.getElementById('footerHint').textContent = i18n[state.lang].hint;
+
+      if (state.activeTab === 'ports') {
+        renderPortsView(main);
+      } else if (state.activeTab === 'language') {
+        renderLanguageView(main);
+      } else {
+        renderGenericTabView(main, state.activeTab);
+      }
+    }
+
+    // VISTA PRINCIPAL DE 'PORTS' (EXACTA A LA CAPTURA)
+    function renderPortsView(container) {
+      const filtered = getFilteredPorts();
+      // El contador muestra "174 games" cuando no hay filtro (como en la captura) o el número filtrado
+      const countText = state.searchQuery.trim()
+        ? i18n[state.lang].gamesCount.replace('{n}', filtered.length)
+        : i18n[state.lang].gamesCount.replace('{n}', '174');
+
+      const gridFocused = state.focusZone === 'topControls' && state.topControlIndex === 0;
+      const searchFocused = state.focusZone === 'topControls' && state.topControlIndex === 1;
+
+      container.innerHTML = `
+        <!-- Barra superior interna con contador y botones Grid / Search -->
+        <div class="px-6 md:px-9 pt-4 pb-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div class="flex items-center gap-4">
+            <span class="text-sm text-[#aaaaaa] font-normal">${countText}</span>
+            ${state.searchOpen ? `
+              <div class="flex items-center bg-[#121212] border border-[#6ec6ff] rounded px-3 py-1.5">
+                <input
+                  id="portSearchInput"
+                  type="text"
+                  value="${state.searchQuery}"
+                  placeholder="${i18n[state.lang].searchPlaceholder}"
+                  class="bg-transparent text-sm text-white focus:outline-none w-44 md:w-64"
+                />
+                ${state.searchQuery ? `<button onclick="clearSearch()" class="text-[#888] hover:text-white ml-2 text-xs">✕</button>` : ''}
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="flex items-center gap-3">
+            <button
+              onclick="toggleViewMode()"
+              class="w-28 md:w-36 py-2 px-4 rounded border border-[#5a7a94] text-center text-[15px] text-[#f0f0f0] hover:border-[#6ec6ff] transition ${gridFocused ? 'switch-btn-selected' : ''}"
+            >
+              ${state.viewMode === 'grid' ? i18n[state.lang].gridBtn : i18n[state.lang].listBtn}
+            </button>
+            <button
+              onclick="triggerSearchFocus()"
+              class="w-28 md:w-36 py-2 px-4 rounded border border-[#5a7a94] text-center text-[15px] text-[#f0f0f0] hover:border-[#6ec6ff] transition ${searchFocused ? 'switch-btn-selected' : ''}"
+            >
+              ${i18n[state.lang].searchBtn}
+            </button>
+          </div>
+        </div>
+
+        <!-- Cuadrícula o Lista de Juegos/Ports -->
+        <div id="portsScrollArea" class="flex-1 overflow-y-auto px-6 md:px-9 pb-8 pt-1">
+          ${filtered.length === 0 ? `
+            <div class="h-64 flex flex-col items-center justify-center text-[#888]">
+              <p class="text-base">No se encontraron ports para "${state.searchQuery}"</p>
+              <button onclick="clearSearch()" class="mt-3 px-4 py-1.5 rounded border border-[#6ec6ff] text-[#6ec6ff] text-sm">Mostrar todos</button>
+            </div>
+          ` : state.viewMode === 'grid' ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${filtered.map((port, idx) => {
+                const isSelected = state.focusZone === 'content' && state.selectedCardIndex === idx;
+                return `
+                  <div
+                    id="port-card-${idx}"
+                    onclick="selectAndOpenPort(${idx})"
+                    onmouseenter="hoverPortCard(${idx})"
+                    class="bg-[#121212] border border-[#2a2a2a] rounded-md p-4 flex flex-col items-center justify-between cursor-pointer transition-transform duration-100 min-h-[188px] ${isSelected ? 'switch-selected' : 'hover:border-[#4a4a4a]'}"
+                  >
+                    <div class="cover-art mb-3">
+                      ${port.coverSVG}
+                    </div>
+                    <p class="text-center text-[14px] md:text-[15px] leading-snug text-[#f2f2f2] font-normal line-clamp-2 px-1">
+                      ${port.title}
+                    </p>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : `
+            <!-- Vista de Lista -->
+            <div class="flex flex-col space-y-2.5">
+              ${filtered.map((port, idx) => {
+                const isSelected = state.focusZone === 'content' && state.selectedCardIndex === idx;
+                return `
+                  <div
+                    id="port-card-${idx}"
+                    onclick="selectAndOpenPort(${idx})"
+                    onmouseenter="hoverPortCard(${idx})"
+                    class="bg-[#121212] border border-[#2a2a2a] rounded-md p-3 flex items-center justify-between cursor-pointer transition ${isSelected ? 'switch-selected' : 'hover:border-[#4a4a4a]'}"
+                  >
+                    <div class="flex items-center gap-4">
+                      <div class="w-14 h-14 rounded overflow-hidden shrink-0">${port.coverSVG}</div>
+                      <div>
+                        <h4 class="text-base font-medium text-white">${port.title}</h4>
+                        <p class="text-xs text-[#8e8e8e]">${port.version} • ${port.req}</p>
+                      </div>
+                    </div>
+                    <span class="text-xs font-mono px-2.5 py-1 rounded bg-[#1f1f1f] text-[#72c8ff] border border-[#333]">${port.size}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+
+      // Si el buscador está abierto, enlazar evento input y enfocar
+      if (state.searchOpen) {
+        const input = document.getElementById('portSearchInput');
+        if (input) {
+          input.addEventListener('input', (e) => {
+            state.searchQuery = e.target.value;
+            state.selectedCardIndex = 0;
+            renderPortsView(container);
+            const newInput = document.getElementById('portSearchInput');
+            if (newInput) {
+              newInput.focus();
+              newInput.setSelectionRange(newInput.value.length, newInput.value.length);
+            }
+          });
+        }
+      }
+    }
+
+    // VISTA DE SELECCIÓN DE IDIOMA (FUNCIONAL)
+    function renderLanguageView(container) {
+      const languages = [
+        { code: 'en', name: 'English (US / UK)', native: 'System Default', flag: '🇺🇸' },
+        { code: 'es', name: 'Español (España / Latinoamérica)', native: 'Idioma Español', flag: '🇪🇸' }
+      ];
+
+      container.innerHTML = `
+        <div class="p-6 md:p-10 flex-1 overflow-y-auto">
+          <h2 class="text-xl font-medium text-white mb-1">${i18n[state.lang].language}</h2>
+          <p class="text-sm text-[#999] mb-6">Selecciona el idioma de la interfaz de All-in-One MOD</p>
+
+          <div class="space-y-3 max-w-2xl">
+            ${languages.map((l, idx) => {
+              const isCurrent = state.lang === l.code;
+              const isFocused = state.focusZone === 'content' && state.selectedCardIndex === idx;
+              return `
+                <div
+                  onclick="setLanguage('${l.code}', ${idx})"
+                  class="bg-[#121212] border border-[#2e2e2e] rounded-md p-4 flex items-center justify-between cursor-pointer transition ${isFocused ? 'switch-selected' : 'hover:border-[#4a4a4a]'}"
+                >
+                  <div class="flex items-center gap-4">
+                    <span class="text-2xl">${l.flag}</span>
+                    <div>
+                      <div class="text-base font-medium text-white">${l.name}</div>
+                      <div class="text-xs text-[#888]">${l.native}</div>
+                    </div>
+                  </div>
+                  ${isCurrent ? `<span class="text-xs font-semibold px-3 py-1 rounded-full bg-[#72c8ff]/20 text-[#72c8ff] border border-[#72c8ff]">Activo</span>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // VISTA GENÉRICA PARA LAS DEMÁS PESTAÑAS (Atmosphère, Firmwares, Themes, Apps, etc.)
+    function renderGenericTabView(container, tabId) {
+      const data = tabContentsData[tabId];
+      if (!data) return;
+
+      container.innerHTML = `
+        <div class="p-6 md:p-9 flex-1 overflow-y-auto">
+          <div class="mb-6">
+            <h2 class="text-xl font-medium text-white">${data.title}</h2>
+            <p class="text-sm text-[#9a9a9a] mt-1">${data.subtitle}</p>
+          </div>
+
+          <div class="space-y-3 max-w-4xl">
+            ${data.items.map((item, idx) => {
+              const isFocused = state.focusZone === 'content' && state.selectedCardIndex === idx;
+              return `
+                <div
+                  onclick="openGenericItemModal('${tabId}', ${idx})"
+                  onmouseenter="state.focusZone='content'; state.selectedCardIndex=${idx}; renderMainContent();"
+                  class="bg-[#121212] border border-[#2d2d2d] rounded-md p-4 flex items-center justify-between gap-4 cursor-pointer transition ${isFocused ? 'switch-selected' : 'hover:border-[#4a4a4a]'}"
+                >
+                  <div class="space-y-1">
+                    <div class="flex items-center gap-2.5">
+                      <span class="text-[16px] font-medium text-[#f2f2f2]">${item.name}</span>
+                      <span class="text-[11px] px-2 py-0.5 rounded bg-[#1f2933] text-[#72c8ff] border border-[#365166]">${item.badge}</span>
+                    </div>
+                    <p class="text-xs md:text-sm text-[#999999]">${item.detail}</p>
+                  </div>
+                  ${item.size ? `<span class="text-xs font-mono text-[#cccccc] bg-[#1c1c1c] px-3 py-1.5 rounded border border-[#333] shrink-0">${item.size}</span>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // INTERACCIONES, MODAL Y DESCARGA SIMULADA
+    // =========================================================================
+    function hoverPortCard(idx) {
+      if (state.modalOpen) return;
+      if (state.focusZone !== 'content' || state.selectedCardIndex !== idx) {
+        state.focusZone = 'content';
+        state.selectedCardIndex = idx;
+        renderMainContent();
+      }
+    }
+
+    function selectAndOpenPort(idx) {
+      playTick('A5');
+      state.focusZone = 'content';
+      state.selectedCardIndex = idx;
+      renderMainContent();
+
+      const filtered = getFilteredPorts();
+      const port = filtered[idx];
+      if (!port) return;
+
+      openModal(
+        port.title,
+        `
+          <div class="flex flex-col sm:flex-row gap-5 items-center sm:items-start">
+            <div class="w-28 h-28 rounded-md overflow-hidden shrink-0 border border-[#333]">
+              ${port.coverSVG}
+            </div>
+            <div class="space-y-2 text-sm text-[#d4d4d4]">
+              <div class="flex flex-wrap gap-2">
+                <span class="px-2.5 py-0.5 rounded bg-[#16232e] text-[#72c8ff] border border-[#2c4a63] text-xs font-medium">${port.version}</span>
+                <span class="px-2.5 py-0.5 rounded bg-[#181818] text-[#ccc] border border-[#333] text-xs font-mono">${port.size}</span>
+              </div>
+              <p class="text-[#b5b5b5] leading-relaxed">${port.desc}</p>
+              <div class="pt-1 text-xs text-[#888]">
+                <p><strong class="text-[#aaa]">Autor:</strong> ${port.author}</p>
+                <p><strong class="text-[#aaa]">Requisitos:</strong> ${port.req}</p>
+                <p><strong class="text-[#aaa]">Ruta destino:</strong> <code class="text-[#72c8ff]">sdmc:/switch/ports/${port.id}/</code></p>
+              </div>
+            </div>
+          </div>
+        `
+      );
+    }
+
+    function openGenericItemModal(tabId, idx) {
+      playTick('A5');
+      const item = tabContentsData[tabId].items[idx];
+      openModal(
+        item.name,
+        `
+          <div class="space-y-3 text-sm text-[#cccccc]">
+            <p class="leading-relaxed">${item.detail}</p>
+            <div class="bg-[#161616] p-3 rounded border border-[#333] text-xs font-mono text-[#999] space-y-1">
+              <div>Paquete: <span class="text-white">${item.name}</span></div>
+              <div>Tamaño estimado: <span class="text-[#72c8ff]">${item.size || 'N/A'}</span></div>
+              <div>Verificación SHA-256: <span class="text-[#4cd964]">Válida (Repositorio Oficial)</span></div>
+            </div>
+          </div>
+        `
+      );
+    }
+
+    function openModal(title, bodyHTML) {
+      state.modalOpen = true;
+      state.installing = false;
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = bodyHTML;
+      document.getElementById('modalProgressContainer').classList.add('hidden');
+      document.getElementById('modalProgressBar').style.width = '0%';
+      document.getElementById('modalConfirmBtn').textContent = i18n[state.lang].installBtn;
+      document.getElementById('modalCancelBtn').textContent = i18n[state.lang].cancelBtn;
+      document.getElementById('modalConfirmBtn').disabled = false;
+
+      const modal = document.getElementById('switchModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      playTick('D5');
+      state.modalOpen = false;
+      state.installing = false;
+      const modal = document.getElementById('switchModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function startSimulatedInstall() {
+      if (state.installing) return;
+      state.installing = true;
+      playTick('C6');
+
+      const progContainer = document.getElementById('modalProgressContainer');
+      const progBar = document.getElementById('modalProgressBar');
+      const progPercent = document.getElementById('modalProgressPercent');
+      const progStatus = document.getElementById('modalProgressStatus');
+      const confirmBtn = document.getElementById('modalConfirmBtn');
+
+      progContainer.classList.remove('hidden');
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = 'Instalando...';
+
+      let progress = 0;
+      const interval = setInterval(() => {
+        if (!state.modalOpen) {
+          clearInterval(interval);
+          return;
+        }
+        progress += Math.floor(Math.random() * 14) + 6;
+        if (progress >= 100) {
+          progress = 100;
+          progBar.style.width = '100%';
+          progPercent.textContent = '100%';
+          progStatus.textContent = '¡Instalación completada en tarjeta SD!';
+          clearInterval(interval);
+          playTick('E6');
+          setTimeout(() => {
+            closeModal();
+            showToast(`✔ ${document.getElementById('modalTitle').textContent} instalado correctamente`);
+          }, 550);
+        } else {
+          progBar.style.width = `${progress}%`;
+          progPercent.textContent = `${progress}%`;
+          if (progress > 65) {
+            progStatus.textContent = 'Extrayendo archivos e instalando ticket NSP...';
+          } else if (progress > 30) {
+            progStatus.textContent = 'Descargando desde servidor CDN...';
+          }
+        }
+      }, 160);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('switchToast');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => {
+        toast.classList.add('opacity-0');
+      }, 2800);
+    }
+
+    function setLanguage(code, idx) {
+      playTick('G5');
+      state.lang = code;
+      state.selectedCardIndex = idx;
+      renderAll();
+      showToast(code === 'es' ? 'Idioma cambiado a Español' : 'Language changed to English');
+    }
+
+    function toggleViewMode() {
+      if (state.activeTab !== 'ports') return;
+      playTick('F5');
+      state.viewMode = state.viewMode === 'grid' ? 'list' : 'grid';
+      renderMainContent();
+    }
+
+    function triggerSearchFocus() {
+      if (state.activeTab !== 'ports') {
+        state.activeTab = 'ports';
+        state.sidebarIndex = 5;
+      }
+      playTick('F5');
+      state.searchOpen = !state.searchOpen;
+      if (!state.searchOpen) {
+        state.searchQuery = '';
+      }
+      renderAll();
+      if (state.searchOpen) {
+        setTimeout(() => {
+          const input = document.getElementById('portSearchInput');
+          if (input) input.focus();
+        }, 30);
+      }
+    }
+
+    function clearSearch() {
+      state.searchQuery = '';
+      state.selectedCardIndex = 0;
+      renderMainContent();
+    }
+
+    // =========================================================================
+    // NAVEGACIÓN POR TECLADO (SIMULACIÓN DE JOY-CON / PRO CONTROLLER)
+    // =========================================================================
+    function handleSelectAction() {
+      if (state.modalOpen) {
+        startSimulatedInstall();
+        return;
+      }
+      if (state.focusZone === 'sidebar') {
+        playTick('E5');
+        state.activeTab = menuItems[state.sidebarIndex].id;
+        state.focusZone = 'content';
+        state.selectedCardIndex = 0;
+        renderAll();
+      } else if (state.focusZone === 'topControls') {
+        if (state.topControlIndex === 0) toggleViewMode();
+        else triggerSearchFocus();
+      } else if (state.focusZone === 'content') {
+        if (state.activeTab === 'ports') {
+          selectAndOpenPort(state.selectedCardIndex);
+        } else if (state.activeTab === 'language') {
+          setLanguage(state.selectedCardIndex === 0 ? 'en' : 'es', state.selectedCardIndex);
+        } else {
+          openGenericItemModal(state.activeTab, state.selectedCardIndex);
+        }
+      }
+    }
+
+    function handleBackAction() {
+      if (state.modalOpen) {
+        closeModal();
+        return;
+      }
+      if (state.searchOpen) {
+        state.searchOpen = false;
+        state.searchQuery = '';
+        renderMainContent();
+        return;
+      }
+      if (state.focusZone !== 'sidebar') {
+        playTick('D5');
+        state.focusZone = 'sidebar';
+        renderAll();
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      // Si el usuario está escribiendo en el buscador, solo capturar Escape o Enter
+      if (document.activeElement && document.activeElement.id === 'portSearchInput') {
+        if (e.key === 'Escape') {
+          document.activeElement.blur();
+          handleBackAction();
+        } else if (e.key === 'Enter' || e.key === 'ArrowDown') {
+          document.activeElement.blur();
+          state.focusZone = 'content';
+          state.selectedCardIndex = 0;
+          renderMainContent();
+        }
+        return;
+      }
+
+      if (state.modalOpen) {
+        if (e.key === 'Escape' || e.key === 'b' || e.key === 'B') {
+          e.preventDefault();
+          closeModal();
+        } else if (e.key === 'Enter' || e.key === 'a' || e.key === 'A') {
+          e.preventDefault();
+          startSimulatedInstall();
+        }
+        return;
+      }
+
+      const cols = state.activeTab === 'ports' && state.viewMode === 'grid'
+        ? (window.innerWidth >= 1024 ? 3 : window.innerWidth >= 640 ? 2 : 1)
+        : 1;
+
+      const totalItems = state.activeTab === 'ports'
+        ? getFilteredPorts().length
+        : state.activeTab === 'language'
+          ? 2
+          : (tabContentsData[state.activeTab]?.items.length || 0);
+
+      switch (e.key) {
+        case 'ArrowUp':
+          e.preventDefault();
+          playTick('G5');
+          if (state.focusZone === 'sidebar') {
+            state.sidebarIndex = (state.sidebarIndex - 1 + menuItems.length) % menuItems.length;
+            state.activeTab = menuItems[state.sidebarIndex].id;
+            state.selectedCardIndex = 0;
+          } else if (state.focusZone === 'content') {
+            if (state.selectedCardIndex - cols >= 0) {
+              state.selectedCardIndex -= cols;
+            } else if (state.activeTab === 'ports') {
+              state.focusZone = 'topControls';
+              state.topControlIndex = 0;
+            }
+          }
+          renderAll();
+          scrollSelectedIntoView();
+          break;
+
+        case 'ArrowDown':
+          e.preventDefault();
+          playTick('G5');
+          if (state.focusZone === 'sidebar') {
+            state.sidebarIndex = (state.sidebarIndex + 1) % menuItems.length;
+            state.activeTab = menuItems[state.sidebarIndex].id;
+            state.selectedCardIndex = 0;
+          } else if (state.focusZone === 'topControls') {
+            state.focusZone = 'content';
+            state.selectedCardIndex = 0;
+          } else if (state.focusZone === 'content') {
+            if (state.selectedCardIndex + cols < totalItems) {
+              state.selectedCardIndex += cols;
+            }
+          }
+          renderAll();
+          scrollSelectedIntoView();
+          break;
+
+        case 'ArrowLeft':
+          e.preventDefault();
+          playTick('F5');
+          if (state.focusZone === 'topControls') {
+            if (state.topControlIndex === 1) state.topControlIndex = 0;
+            else state.focusZone = 'sidebar';
+          } else if (state.focusZone === 'content') {
+            if (cols > 1 && state.selectedCardIndex % cols !== 0) {
+              state.selectedCardIndex -= 1;
+            } else {
+              state.focusZone = 'sidebar';
+            }
+          }
+          renderAll();
+          scrollSelectedIntoView();
+          break;
+
+        case 'ArrowRight':
+          e.preventDefault();
+          playTick('F5');
+          if (state.focusZone === 'sidebar') {
+            state.focusZone = 'content';
+            if (state.selectedCardIndex >= totalItems) state.selectedCardIndex = 0;
+          } else if (state.focusZone === 'topControls') {
+            if (state.topControlIndex === 0) state.topControlIndex = 1;
+          } else if (state.focusZone === 'content') {
+            if (cols > 1 && (state.selectedCardIndex + 1) % cols !== 0 && state.selectedCardIndex + 1 < totalItems) {
+              state.selectedCardIndex += 1;
+            }
+          }
+          renderAll();
+          scrollSelectedIntoView();
+          break;
+
+        case 'Enter':
+          e.preventDefault();
+          handleSelectAction();
+          break;
+
+        case 'Escape':
+        case 'Backspace':
+          e.preventDefault();
+          handleBackAction();
+          break;
+
+        case 'y':
+        case 'Y':
+          e.preventDefault();
+          triggerSearchFocus();
+          break;
+
+        case 'x':
+        case 'X':
+          e.preventDefault();
+          toggleViewMode();
+          break;
+      }
+    });
+
+    function scrollSelectedIntoView() {
+      const el = document.getElementById(`port-card-${state.selectedCardIndex}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function renderAll() {
+      renderSidebar();
+      renderMainContent();
+    }
+
+    // Inicializar al cargar
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
